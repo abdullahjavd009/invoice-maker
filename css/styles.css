@@ -174,3 +174,13 @@ table.list { width: 100%; border-collapse: collapse; min-width: 640px; }
   @page { size: A4; margin: 0; }
   #printRoot .paper { width: 210mm; min-height: 297mm; }
 }
+
+.cur-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px; cursor: pointer; text-align: left; }
+.cur-btn:hover { border-color: var(--primary); }
+.cur-menu { width: 100%; min-width: 260px; padding: 8px; }
+.cur-list { max-height: 260px; overflow-y: auto; margin-top: 8px; }
+.cur-list button { display: flex; gap: 10px; }
+.cur-list b { width: 40px; flex: none; }
+.cur-list span { color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cur-list .on { background: var(--surface2); }
+.cur-list .none { padding: 12px; color: var(--muted); text-align: center; }

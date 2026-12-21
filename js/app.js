@@ -1,4 +1,4 @@
-import { TEMPLATES, CURRENCIES, SWATCHES, blankInvoice, mergeInvoice, calcTotals, money, nextNumber, fmtDate } from './state.js';
+import { TEMPLATES, CURRENCIES, currencyName, SWATCHES, blankInvoice, mergeInvoice, calcTotals, money, nextNumber, fmtDate } from './state.js';
 import { renderInvoice } from './templates.js';
 import * as api from './api.js';
 import { GOOGLE_ENABLED } from './config.js';
@@ -110,10 +110,16 @@ function fillForm() {
   document.querySelectorAll('[data-path]').forEach((el) => { el.value = getPath(inv, el.dataset.path) ?? ''; });
   $('#status').value = status;
   $('#accent').value = inv.accent;
+  syncCurrency();
   renderLogoThumb();
   renderItemRows();
   renderTemplatePicker();
   update();
+}
+
+function syncCurrency() {
+  $('#currency').value = inv.currency;
+  $('#curLabel').textContent = `${inv.currency} · ${currencyName(inv.currency)}`;
 }
 
 function renderLogoThumb() {
@@ -177,7 +183,34 @@ function fitPreview() {
 }
 
 function initEditor() {
-  $('#currency').innerHTML = CURRENCIES.map((c) => `<option>${c}</option>`).join('');
+  const drawCur = () => {
+    const q = $('#curSearch').value.trim().toLowerCase();
+    const rows = CURRENCIES.filter((c) => !q || c.toLowerCase().includes(q) || currencyName(c).toLowerCase().includes(q));
+    $('#curList').innerHTML = rows.length
+      ? rows.map((c) => `<button type="button" role="option" data-cur="${c}" class="${c === inv.currency ? 'on' : ''}"><b>${c}</b><span>${esc(currencyName(c))}</span></button>`).join('')
+      : '<div class="none">No currency found</div>';
+  };
+  $('#curBtn').onclick = (e) => {
+    e.stopPropagation();
+    const open = $('#curMenu').hidden;
+    $('#curMenu').hidden = !open;
+    if (open) { $('#curSearch').value = ''; drawCur(); $('#curSearch').focus(); }
+  };
+  $('#curMenu').addEventListener('click', (e) => e.stopPropagation());
+  $('#curSearch').addEventListener('input', drawCur);
+  $('#curSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); $('#curList [data-cur]')?.click(); }
+    if (e.key === 'Escape') $('#curMenu').hidden = true;
+  });
+  $('#curList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cur]');
+    if (!b) return;
+    inv.currency = b.dataset.cur;
+    $('#curMenu').hidden = true;
+    syncCurrency();
+    update();
+  });
+  document.addEventListener('click', () => ($('#curMenu').hidden = true));
   const form = $('.form-pane');
   form.addEventListener('input', (e) => {
     const el = e.target;

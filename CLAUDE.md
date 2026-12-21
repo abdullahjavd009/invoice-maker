@@ -39,6 +39,7 @@ Static invoice maker. Plain HTML, CSS and ES modules. No build step, no npm. `su
 
 ## Not yet verified / ideas
 - Print dialog, logo upload and the light theme were not exercised in automated checks.
+- Currency picker: searchable, built from Intl.supportedValuesOf("currency") (about 159 codes).
 - Ideas: recurring invoices, client address book, multi-page invoices for many line items, i18n.
 
 ## Run locally

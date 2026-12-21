@@ -14,7 +14,14 @@ export const TEMPLATES = [
   { id: 'stripe', name: 'Stripe', accent: '#2563eb' },
 ];
 
-export const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'CHF', 'JPY', 'CNY', 'INR', 'PKR', 'AED', 'SAR', 'SGD', 'HKD', 'SEK', 'NOK', 'DKK', 'ZAR', 'BRL', 'MXN', 'TRY', 'PLN'];
+const FALLBACK = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'CHF', 'JPY', 'CNY', 'INR', 'PKR', 'AED', 'SAR', 'SGD', 'HKD', 'SEK', 'NOK', 'DKK', 'ZAR', 'BRL', 'MXN', 'TRY', 'PLN'];
+const POPULAR = ['USD', 'EUR', 'GBP', 'INR', 'PKR', 'AED', 'SAR', 'CAD', 'AUD', 'JPY', 'CNY', 'CHF'];
+let all = FALLBACK;
+try { all = Intl.supportedValuesOf('currency'); } catch {}
+// Popular currencies first, then everything else alphabetically.
+export const CURRENCIES = [...POPULAR, ...all.filter((c) => !POPULAR.includes(c))];
+const names = (() => { try { return new Intl.DisplayNames(['en'], { type: 'currency' }); } catch { return null; } })();
+export const currencyName = (c) => { try { return names?.of(c) || c; } catch { return c; } };
 
 export const SWATCHES = ['#1f3a5f', '#4f46e5', '#0ea5e9', '#0f766e', '#16a34a', '#d97706', '#e11d48', '#9333ea', '#111827'];
 
