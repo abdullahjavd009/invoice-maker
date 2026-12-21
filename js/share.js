@@ -1,7 +1,18 @@
 import { renderInvoice } from './templates.js';
+import { tr, LANG_FONT } from './i18n.js';
 import { calcTotals, money, fmtDate } from './state.js';
 
 const safeName = (inv, ext) => `${(inv.number || 'invoice').replace(/[^\w.-]+/g, '_')}.${ext}`;
+
+// Make sure the Urdu/Arabic web font is loaded before html2canvas draws the invoice.
+async function ensureFonts(inv) {
+  const f = LANG_FONT[inv.lang];
+  if (!f || !document.fonts) return;
+  try {
+    await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 16px "${f}"`, 'ابجدهوي انوائس')));
+    await document.fonts.ready;
+  } catch {}
+}
 
 function offscreen(inv, status) {
   const host = document.createElement('div');
@@ -12,6 +23,7 @@ function offscreen(inv, status) {
 }
 
 export async function makePdf(inv, status) {
+  await ensureFonts(inv);
   const host = offscreen(inv, status);
   try {
     return await window.html2pdf().set({
@@ -24,6 +36,7 @@ export async function makePdf(inv, status) {
 }
 
 export async function makeImage(inv, status, type = 'image/png') {
+  await ensureFonts(inv);
   const host = offscreen(inv, status);
   try {
     const canvas = await window.html2pdf().set({ html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 794 } })
@@ -70,18 +83,19 @@ export async function shareLink(inv, status) {
 export function summaryText(inv, link) {
   const t = calcTotals(inv);
   const due = t.paid > 0 ? t.balance : t.total;
+  const L = tr(inv.lang);
   const lines = [
-    `Invoice ${inv.number}${inv.from.name ? ' from ' + inv.from.name : ''}`,
-    `Amount due: ${money(due, inv.currency)}`,
-    inv.dueDate ? `Due date: ${fmtDate(inv.dueDate)}` : '',
-    link ? `View & download: ${link}` : '',
+    L.msgSubject(inv.number, inv.from.name),
+    `${L.msgDue}: ${money(due, inv.currency, inv.lang)}`,
+    inv.dueDate ? `${L.msgDate}: ${fmtDate(inv.dueDate, inv.lang)}` : '',
+    link ? `${L.msgView}: ${link}` : '',
   ];
   return lines.filter(Boolean).join('\n');
 }
 
 export function targets(inv, link) {
   const text = summaryText(inv, link);
-  const subject = `Invoice ${inv.number}${inv.from.name ? ' from ' + inv.from.name : ''}`;
+  const subject = tr(inv.lang).msgSubject(inv.number, inv.from.name);
   const e = encodeURIComponent;
   const phone = (inv.to.phone || '').replace(/\D/g, '');
   return {

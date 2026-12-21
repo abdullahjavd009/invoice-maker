@@ -6,6 +6,9 @@
 <title>InvoiceKit — free invoice maker</title>
 <meta name="description" content="Create professional invoices in minutes. 13 templates, PDF and image download, share by WhatsApp, Gmail and more.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M10 8h12v16l-3-2-3 2-3-2-3 2z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/invoice.css">
 <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
@@ -109,6 +112,8 @@
           <label class="field"><span>Issue date</span><input data-path="issueDate" type="date"></label>
           <label class="field"><span>Due date</span><input data-path="dueDate" type="date"></label>
         </div>
+        <label class="field"><span>Invoice language</span>
+          <select data-path="lang" id="lang"><option value="en">English</option><option value="ur">اردو (Urdu), right-to-left</option><option value="ar">العربية (Arabic), right-to-left</option></select></label>
         <div class="field"><span>Currency</span>
           <div class="menu-wrap cur-wrap">
             <input type="hidden" data-path="currency" id="currency">

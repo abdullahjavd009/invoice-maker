@@ -9,6 +9,7 @@ Static invoice maker. Plain HTML, CSS and ES modules. No build step, no npm. `su
 - `js/templates.js`: `renderInvoice(inv, status)` returns the paper HTML. Several template ids share one markup branch and differ only in CSS.
 - `css/invoice.css`: paper styles, one `.tpl-<id>` block per template. The paper is a fixed 794px wide (A4 at 96dpi); the app scales it with a transform.
 - `css/styles.css`: app UI, light and dark themes via `data-theme`.
+- `js/i18n.js`: invoice languages (en, ur, ar): label strings, direction, default terms. Add a language by adding an entry there plus a `<option>` in index.html and a font in `LANG_FONT`.
 - `js/share.js`: PDF/PNG/JPG export, share-link encode/decode, WhatsApp/Gmail/etc. URLs.
 - `js/api.js`: Supabase client, auth and `invoices` CRUD.
 - `js/config.js`: Supabase URL, publishable key, `GOOGLE_ENABLED`.
@@ -45,6 +46,10 @@ Static invoice maker. Plain HTML, CSS and ES modules. No build step, no npm. `su
 
 - Recurring invoices: `recurring_invoices` table (RLS) stores a full invoice snapshot plus frequency/next_run/end_date. `pg_cron` job `generate-recurring-invoices` runs daily at 00:15 UTC and calls `public.generate_recurring_invoices()` (security definer, EXECUTE revoked from anon/authenticated). It inserts a draft into `invoices` numbered `<number>-R<n>`, keeps the due-date gap, advances `next_run`, and catches up at most 12 missed periods. It does not email anyone; users open the draft and send it.
 - Gotcha: `summary(inv)` in api.js includes `number`, which `recurring_invoices` lacks, so `createRecurring` strips it.
+
+- Urdu/Arabic: `inv.lang` selects labels and sets `dir="rtl"`/`lang` on `.paper`; RTL overrides are at the bottom of `css/invoice.css`. Only the printed invoice and share messages are translated; the editor UI is still English. Fonts (Noto Naskh Arabic, Noto Nastaliq Urdu) come from Google Fonts and `share.js` awaits them (`ensureFonts`) before rendering PDFs/images.
+- RTL gotchas: letter-spacing/text-transform break Arabic joining (disabled under `[dir=rtl]`); mixed Latin/Arabic lines need per-line `dir="auto"` and `<bdi dir="ltr">` for phones, emails and percents (see `party()`); Nastaliq needs `line-height` ~1.5 or invoices grow past one page.
+- Page fit: all templates except Receipt stay on one A4 page with every optional block filled (QR, signature, payment info, notes, terms). Re-check after adding blocks.
 
 ## Not yet verified / ideas
 - Print dialog, logo upload and the light theme were not exercised in automated checks.

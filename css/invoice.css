@@ -198,3 +198,31 @@
 .tpl-bold .endrow, .tpl-dark .endrow { margin: 30px 56px 0; }
 .tpl-dark .qrbox small { color: #94a3b8; }
 .tpl-receipt .endrow { flex-direction: column; align-items: center; }
+
+/* ---------- Right-to-left (Urdu / Arabic) ---------- */
+.paper[dir="rtl"] { font-family: "Noto Naskh Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif; text-align: right; }
+.paper[lang="ur"] { font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Jameel Noori Nastaleeq", "Geeza Pro", Tahoma, sans-serif; line-height: 1.5; }
+/* Arabic script joins letters, so spacing and uppercase transforms would break the words. */
+.paper[dir="rtl"], .paper[dir="rtl"] * { letter-spacing: 0 !important; text-transform: none !important; }
+.paper[lang="ur"] .items td, .paper[lang="ur"] .items th, .paper[lang="ur"] dd, .paper[lang="ur"] dt, .paper[lang="ur"] .lbl, .paper[lang="ur"] small { line-height: 1.45; }
+.paper[lang="ur"] h1 { line-height: 1.3; }
+.paper[lang="ur"] .totals > div { padding-top: 3px; padding-bottom: 3px; }
+.paper[dir="rtl"] .items th { text-align: right; }
+.paper[dir="rtl"] .items .n, .paper[dir="rtl"] .items th.n { text-align: left; }
+.paper[dir="rtl"] .num, .paper[dir="rtl"] .meta dd, .paper[dir="rtl"] .items .n, .paper[dir="rtl"] .totals span:last-child { unicode-bidi: plaintext; }
+.paper[dir="rtl"] .stamp { right: auto; left: 56px; transform: rotate(10deg); }
+.paper[dir="rtl"] .ttl { text-align: left !important; }
+.paper[dir="rtl"] .endrow .sig { margin: 0 auto 0 8px; }
+.paper[dir="rtl"].tpl-minimal .items th, .paper[dir="rtl"].tpl-minimal .items td { padding-left: 8px; padding-right: 0; }
+.paper[dir="rtl"].tpl-corporate .side { border-right: 0; border-left: 4px solid var(--accent); }
+.paper[dir="rtl"].tpl-dark .sig { margin-right: 0; margin-left: 56px; }
+.paper[dir="rtl"].tpl-elegant .hd, .paper[dir="rtl"].tpl-elegant .meta, .paper[dir="rtl"].tpl-receipt .hd, .paper[dir="rtl"].tpl-receipt .foot { text-align: center; }
+.paper[dir="rtl"] .totals > div > span:first-child { text-align: right; }
+.paper[dir="rtl"] .party-body > div { text-align: right; }
+.paper[dir="rtl"] .foot p { text-align: right; }
+/* Keep the QR/signature row compact so fully loaded invoices stay on one page. */
+.paper .endrow { margin-top: 16px; }
+.paper .endrow .sig { margin-top: 0; }
+.tpl-bold .endrow, .tpl-dark .endrow { margin-top: 12px; }
+.tpl-elegant { padding-bottom: 50px; }
+.tpl-elegant { padding-top: 52px; padding-bottom: 30px; }

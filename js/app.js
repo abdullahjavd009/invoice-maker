@@ -3,6 +3,7 @@ import { renderInvoice } from './templates.js';
 import * as api from './api.js';
 import { GOOGLE_ENABLED } from './config.js';
 import * as share from './share.js';
+import { tr, DEFAULT_TERMS } from './i18n.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -106,6 +107,11 @@ function renderUser() {
 }
 
 /* ---------- editor ---------- */
+// Let each text field pick its own direction, so Urdu/Arabic typed into an English form reads correctly.
+function autoDir() {
+  document.querySelectorAll('.form-pane input:not([type=date]):not([type=number]):not([type=color]):not([type=hidden]):not([type=file]), .form-pane textarea').forEach((el) => { el.dir = 'auto'; });
+}
+
 function fillForm() {
   document.querySelectorAll('[data-path]').forEach((el) => { el.value = getPath(inv, el.dataset.path) ?? ''; });
   $('#status').value = status;
@@ -115,6 +121,7 @@ function fillForm() {
   renderLogoThumb();
   renderItemRows();
   renderTemplatePicker();
+  autoDir();
   update();
 }
 
@@ -292,9 +299,14 @@ function initEditor() {
     else return;
     update();
   });
+  form.addEventListener('focusin', (e) => { if (e.target.matches('input,textarea')) autoDir(); });
   form.addEventListener('change', (e) => {
     if (e.target.dataset.path === 'qrType') syncQr();
-    if (['currency', 'discountType', 'qrType'].includes(e.target.dataset.path)) update();
+    if (e.target.dataset.path === 'lang') {
+      // Swap the default payment-terms sentence into the new language, but never touch text the user edited.
+      if (!inv.terms || DEFAULT_TERMS.includes(inv.terms)) { inv.terms = tr(inv.lang).defaultTerms; $('[data-path="terms"]').value = inv.terms; }
+    }
+    if (['currency', 'discountType', 'qrType', 'lang'].includes(e.target.dataset.path)) update();
   });
   $('#itemRows').addEventListener('click', (e) => {
     const b = e.target.closest('[data-del]');
@@ -380,7 +392,7 @@ async function newInvoice() {
   if (session) {
     try { const l = await api.listInvoices(); invoices = l; if (l.length) number = nextNumber(l.map((x) => x.number).sort().pop()); } catch {}
   }
-  const keep = { from: inv.from, logo: inv.logo, template: inv.template, accent: inv.accent, currency: inv.currency, terms: inv.terms, customAccent: inv.customAccent };
+  const keep = { from: inv.from, logo: inv.logo, template: inv.template, accent: inv.accent, currency: inv.currency, lang: inv.lang, terms: inv.terms, customAccent: inv.customAccent };
   inv = { ...blankInvoice(number), ...keep };
   currentId = null; status = 'draft';
   localStorage.removeItem(DRAFT_KEY);

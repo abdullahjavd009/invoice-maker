@@ -34,6 +34,7 @@ export function blankInvoice(number = 'INV-0001') {
     template: 'modern',
     accent: '#4f46e5',
     currency: 'USD',
+    lang: 'en',
     number,
     issueDate: iso(today),
     dueDate: iso(due),
@@ -83,9 +84,9 @@ export function calcTotals(inv) {
   return { lines, subtotal, discount, tax, shipping, total, paid, balance: total - paid };
 }
 
-export function money(value, currency) {
+export function money(value, currency, lang) {
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'USD' }).format(value || 0);
+    return new Intl.NumberFormat(lang && lang !== 'en' ? ({ ur: 'ur-PK', ar: 'ar' }[lang] || 'en') + '-u-nu-latn' : undefined, { style: 'currency', currency: currency || 'USD' }).format(value || 0);
   } catch {
     return (value || 0).toFixed(2) + ' ' + currency;
   }
@@ -97,8 +98,8 @@ export function nextNumber(last) {
   return m[1] + String(parseInt(m[2], 10) + 1).padStart(m[2].length, '0');
 }
 
-export function fmtDate(s) {
+export function fmtDate(s, lang) {
   if (!s) return '';
   const d = new Date(s + 'T00:00:00');
-  return isNaN(d) ? s : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  return isNaN(d) ? s : d.toLocaleDateString(lang && lang !== 'en' ? ({ ur: 'ur-PK', ar: 'ar' }[lang] || 'en') + '-u-nu-latn' : undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
