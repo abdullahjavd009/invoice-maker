@@ -190,3 +190,7 @@ table.list { width: 100%; border-collapse: collapse; min-width: 640px; }
 .card h2 .menu-wrap .btn { font-size: 12px; }
 .cli-row b { width: auto; flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-pane > * { flex: none; }
+
+.rec-head { margin: 34px 0 12px; }
+.rec-head h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 18px; }
+.table-wrap .muted { font-size: 12px; }

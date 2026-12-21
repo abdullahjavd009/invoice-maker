@@ -43,10 +43,13 @@ Static invoice maker. Plain HTML, CSS and ES modules. No build step, no npm. `su
 - Gotcha: `.preview-pane > * { flex: none }` is required, otherwise the gallery shrinks in the wide layout.
 - Gotcha: Supabase's built-in mailer is rate-limited, so sign-up can fail with "email rate limit exceeded". Use custom SMTP or turn off email confirmation for production.
 
+- Recurring invoices: `recurring_invoices` table (RLS) stores a full invoice snapshot plus frequency/next_run/end_date. `pg_cron` job `generate-recurring-invoices` runs daily at 00:15 UTC and calls `public.generate_recurring_invoices()` (security definer, EXECUTE revoked from anon/authenticated). It inserts a draft into `invoices` numbered `<number>-R<n>`, keeps the due-date gap, advances `next_run`, and catches up at most 12 missed periods. It does not email anyone; users open the draft and send it.
+- Gotcha: `summary(inv)` in api.js includes `number`, which `recurring_invoices` lacks, so `createRecurring` strips it.
+
 ## Not yet verified / ideas
 - Print dialog, logo upload and the light theme were not exercised in automated checks.
 - Currency picker: searchable, built from Intl.supportedValuesOf("currency") (about 159 codes).
-- Ideas: recurring invoices, client address book, multi-page invoices for many line items, i18n.
+- Ideas: client address book, multi-page invoices for many line items, i18n.
 
 ## Run locally
 `python3 -m http.server 8000` then open http://localhost:8000

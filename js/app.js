@@ -450,12 +450,14 @@ async function showList() {
   if (!session) {
     $('#listWrap').innerHTML = `<div class="empty">Sign in to see your saved invoices.<br><br><button class="btn primary" id="listIn">Sign in</button></div>`;
     $('#stats').innerHTML = '';
+    $('#recWrap').innerHTML = '';
     $('#listIn').onclick = () => authModal(showList);
     return;
   }
   $('#listWrap').innerHTML = '<div class="empty">Loading…</div>';
   try { invoices = await api.listInvoices(); } catch (err) { $('#listWrap').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
   renderList();
+  showRecurring();
 }
 
 function renderList() {
@@ -479,6 +481,76 @@ function renderList() {
     <td class="r">${money(Number(r.total), r.currency)}</td>
     <td><select data-st aria-label="Status">${['draft', 'sent', 'paid'].map((s) => `<option value="${s}" ${s === r.status ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select></td>
     <td><div class="acts"><button class="btn sm" data-act="open">Open</button><button class="btn sm" data-act="dup">Duplicate</button><button class="btn sm danger" data-act="del">Delete</button></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+const FREQ = { weekly: 'Every week', monthly: 'Every month', quarterly: 'Every 3 months', yearly: 'Every year' };
+function addPeriod(dateStr, freq) {
+  const d = new Date(dateStr + 'T00:00:00Z');
+  if (isNaN(d)) return new Date().toISOString().slice(0, 10);
+  if (freq === 'weekly') d.setUTCDate(d.getUTCDate() + 7);
+  else d.setUTCMonth(d.getUTCMonth() + (freq === 'monthly' ? 1 : freq === 'quarterly' ? 3 : 12));
+  return d.toISOString().slice(0, 10);
+}
+
+function repeatModal() {
+  if (!session) return authModal(repeatModal);
+  const base = inv.issueDate || new Date().toISOString().slice(0, 10);
+  openModal(`<h2>Repeat this invoice</h2>
+    <p class="sub">A new draft copy is created automatically on each date. Open it, review and send it. Numbers become ${esc(inv.number || 'INV')}-R1, -R2…</p>
+    <div id="repMsg"></div>
+    <label class="field"><span>How often</span><select id="repFreq">${Object.entries(FREQ).map(([k, v]) => `<option value="${k}" ${k === 'monthly' ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <div class="grid2">
+      <label class="field"><span>First new invoice on</span><input id="repStart" type="date" value="${addPeriod(base, 'monthly')}"></label>
+      <label class="field"><span>Stop after (optional)</span><input id="repEnd" type="date"></label>
+    </div>
+    <div class="row"><button class="btn" id="repNo" type="button">Cancel</button><button class="btn primary" id="repYes" type="button">Start schedule</button></div>`, (m, close) => {
+    m.querySelector('#repFreq').onchange = (e) => { m.querySelector('#repStart').value = addPeriod(base, e.target.value); };
+    m.querySelector('#repNo').onclick = close;
+    m.querySelector('#repYes').onclick = async () => {
+      const start = m.querySelector('#repStart').value, end = m.querySelector('#repEnd').value;
+      const bad = (t) => (m.querySelector('#repMsg').innerHTML = `<div class="msg err">${esc(t)}</div>`);
+      if (!start) return bad('Pick the first date.');
+      if (end && end < start) return bad('The stop date must be after the first date.');
+      try {
+        await api.createRecurring(JSON.parse(JSON.stringify(inv)), { frequency: m.querySelector('#repFreq').value, next_run: start, end_date: end });
+        close();
+        toast('Schedule started. See it under My invoices.');
+      } catch (err) { bad(err.message); }
+    };
+  });
+}
+
+let recurring = [];
+async function showRecurring() {
+  try { recurring = await api.listRecurring(); } catch (err) { $('#recWrap').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+  $('#recWrap').innerHTML = recurring.length
+    ? `<table class="list"><thead><tr><th>Client</th><th>Repeats</th><th>Next invoice</th><th class="r">Amount</th><th>Created</th><th></th></tr></thead><tbody>${recurring.map((r) => `<tr data-rid="${r.id}">
+      <td><b>${esc(r.client_name) || '—'}</b><div class="muted">${esc(r.data?.number || '')}</div></td>
+      <td>${FREQ[r.frequency]}${r.end_date ? `<div class="muted">until ${esc(fmtDate(r.end_date))}</div>` : ''}</td>
+      <td>${r.active ? esc(fmtDate(r.next_run)) : '<span class="muted">Paused / finished</span>'}</td>
+      <td class="r">${money(Number(r.total), r.currency)}</td><td>${r.runs}</td>
+      <td><div class="acts"><button class="btn sm" data-ract="toggle">${r.active ? 'Pause' : 'Resume'}</button><button class="btn sm danger" data-ract="del">Delete</button></div></td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty">No recurring schedules. Open an invoice and press <b>Repeat</b> to create one.</div>';
+}
+
+function initRecurring() {
+  $('#repBtn').onclick = repeatModal;
+  $('#recWrap').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ract]');
+    if (!b) return;
+    const id = b.closest('tr').dataset.rid, r = recurring.find((x) => x.id === id);
+    try {
+      if (b.dataset.ract === 'toggle') {
+        if (!r.active && r.end_date && r.next_run > r.end_date) return toast('This schedule has passed its stop date. Create a new one.');
+        await api.setRecurringActive(id, !r.active);
+      }
+      if (b.dataset.ract === 'del') {
+        if (!(await confirmModal('Delete schedule?', 'No more invoices will be created. Invoices already created stay.'))) return;
+        await api.deleteRecurring(id);
+      }
+      await showRecurring();
+    } catch (err) { toast(err.message); }
+  });
 }
 
 function initList() {
@@ -570,6 +642,7 @@ async function boot() {
   initEditor();
   initClients();
   initList();
+  initRecurring();
   fillForm();
   session = await api.getSession();
   renderUser();

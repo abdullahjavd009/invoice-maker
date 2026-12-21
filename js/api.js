@@ -67,3 +67,22 @@ export async function deleteClient(id) {
   const { error } = await sb.from('clients').delete().eq('id', id);
   if (error) throw error;
 }
+
+export async function listRecurring() {
+  const { data, error } = await sb.from('recurring_invoices').select('id,frequency,next_run,end_date,active,runs,client_name,currency,total,data').order('next_run');
+  if (error) throw error;
+  return data;
+}
+export async function createRecurring(inv, { frequency, next_run, end_date }) {
+  const { number: _n, ...sum } = summary(inv); // the number is kept inside `data`
+  const { error } = await sb.from('recurring_invoices').insert({ ...sum, frequency, next_run, end_date: end_date || null, data: inv });
+  if (error) throw error;
+}
+export async function setRecurringActive(id, active) {
+  const { error } = await sb.from('recurring_invoices').update({ active }).eq('id', id);
+  if (error) throw error;
+}
+export async function deleteRecurring(id) {
+  const { error } = await sb.from('recurring_invoices').delete().eq('id', id);
+  if (error) throw error;
+}
