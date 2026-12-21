@@ -4,6 +4,14 @@ export const TEMPLATES = [
   { id: 'minimal', name: 'Minimal', accent: '#111827' },
   { id: 'bold', name: 'Bold', accent: '#e11d48' },
   { id: 'corporate', name: 'Corporate', accent: '#0f766e' },
+  { id: 'elegant', name: 'Elegant', accent: '#a07c3b' },
+  { id: 'gradient', name: 'Gradient', accent: '#7c3aed' },
+  { id: 'dark', name: 'Midnight', accent: '#22d3ee' },
+  { id: 'mono', name: 'Mono', accent: '#16a34a' },
+  { id: 'ribbon', name: 'Ribbon', accent: '#f97316' },
+  { id: 'receipt', name: 'Receipt', accent: '#111827' },
+  { id: 'pastel', name: 'Pastel', accent: '#ec4899' },
+  { id: 'stripe', name: 'Stripe', accent: '#2563eb' },
 ];
 
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'CHF', 'JPY', 'CNY', 'INR', 'PKR', 'AED', 'SAR', 'SGD', 'HKD', 'SEK', 'NOK', 'DKK', 'ZAR', 'BRL', 'MXN', 'TRY', 'PLN'];
@@ -27,6 +35,10 @@ export function blankInvoice(number = 'INV-0001') {
     items: [{ desc: '', qty: 1, rate: 0, tax: 0 }],
     discountType: 'percent',
     discount: 0,
+    shipping: 0,
+    paid: 0,
+    paymentInfo: '',
+    signature: '',
     notes: '',
     terms: 'Payment is due within 14 days of the invoice date.',
     logo: '',
@@ -56,8 +68,10 @@ export function calcTotals(inv) {
   discount = Math.min(Math.max(discount, 0), subtotal);
   const ratio = subtotal > 0 ? (subtotal - discount) / subtotal : 1;
   const tax = inv.items.reduce((sum, it, i) => sum + lines[i] * ratio * (num(it.tax) / 100), 0);
-  const total = subtotal - discount + tax;
-  return { lines, subtotal, discount, tax, total };
+  const shipping = Math.max(num(inv.shipping), 0);
+  const total = subtotal - discount + tax + shipping;
+  const paid = Math.min(Math.max(num(inv.paid), 0), total);
+  return { lines, subtotal, discount, tax, shipping, total, paid, balance: total - paid };
 }
 
 export function money(value, currency) {

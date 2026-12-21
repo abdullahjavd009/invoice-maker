@@ -4,7 +4,9 @@ A free, no-build invoice maker. Plain HTML, CSS and ES modules; `supabase-js` an
 
 ## Features
 - Editor: business and client details, invoice number and dates, line items (qty, rate, tax %), discount (% or fixed), currency, notes, terms, logo upload, live totals and live preview
-- Five templates (Classic, Modern, Minimal, Bold, Corporate) with an accent colour picker
+- 13 templates (Classic, Modern, Minimal, Bold, Corporate, Elegant, Gradient, Midnight, Mono, Ribbon, Receipt, Pastel, Stripe) with live thumbnails and an accent colour picker
+- Extra fields: shipping/fees, amount paid (balance due), payment details, typed signature
+- Download as PDF, PNG or JPG; share via WhatsApp, Gmail, email, Telegram, SMS, LinkedIn, X, or the native share sheet (PDF attached on phones). Share links carry the invoice in the URL fragment (nothing is uploaded) and open a read-only page with a PDF download
 - Download as PDF (client-side) and print
 - Supabase Auth: email + password (Google optional). Signed-in users can save, list, open, edit, duplicate and delete invoices, and mark them draft / sent / paid
 - "My invoices" dashboard with totals by status

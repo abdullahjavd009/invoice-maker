@@ -2,6 +2,7 @@ import { TEMPLATES, CURRENCIES, SWATCHES, blankInvoice, mergeInvoice, calcTotals
 import { renderInvoice } from './templates.js';
 import * as api from './api.js';
 import { GOOGLE_ENABLED } from './config.js';
+import * as share from './share.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -132,9 +133,22 @@ function renderItemRows() {
 }
 
 function renderTemplatePicker() {
-  $('#tpls').innerHTML = TEMPLATES.map((t) => `<button class="tpl-btn ${inv.template === t.id ? 'on' : ''}" data-tpl="${t.id}" type="button">${t.name}</button>`).join('');
+  $('#tpls').innerHTML = TEMPLATES.map((t) => `<button class="thumb ${inv.template === t.id ? 'on' : ''}" data-tpl="${t.id}" type="button" aria-label="${t.name} template"><div class="pv"></div>${t.name}</button>`).join('');
+  drawThumbs();
   $('#swatches').innerHTML = SWATCHES.map((c) => `<button class="sw ${inv.accent.toLowerCase() === c ? 'on' : ''}" style="background:${c}" data-sw="${c}" type="button" aria-label="Accent ${c}"></button>`).join('');
   $('#accent').value = inv.accent;
+}
+
+let thumbTimer;
+function drawThumbs() {
+  clearTimeout(thumbTimer);
+  thumbTimer = setTimeout(() => {
+    document.querySelectorAll('#tpls .thumb').forEach((b) => {
+      const t = TEMPLATES.find((x) => x.id === b.dataset.tpl);
+      const accent = inv.customAccent ? inv.accent : t.accent;
+      b.querySelector('.pv').innerHTML = renderInvoice({ ...inv, template: t.id, accent, logo: '' }, '');
+    });
+  }, 250);
 }
 
 function update() {
@@ -143,9 +157,12 @@ function update() {
   $('#sumbox').innerHTML = `<div><span>Subtotal</span><span>${money(t.subtotal, inv.currency)}</span></div>
     ${t.discount ? `<div><span>Discount</span><span>−${money(t.discount, inv.currency)}</span></div>` : ''}
     <div><span>Tax</span><span>${money(t.tax, inv.currency)}</span></div>
-    <div class="tot"><span>Total</span><span>${money(t.total, inv.currency)}</span></div>`;
+    ${t.shipping ? `<div><span>Shipping / fees</span><span>${money(t.shipping, inv.currency)}</span></div>` : ''}
+    <div class="tot"><span>Total</span><span>${money(t.total, inv.currency)}</span></div>
+    ${t.paid ? `<div><span>Paid</span><span>−${money(t.paid, inv.currency)}</span></div><div class="tot"><span>Balance due</span><span>${money(t.balance, inv.currency)}</span></div>` : ''}`;
   $('#paperWrap').innerHTML = renderInvoice(inv, status);
   fitPreview();
+  drawThumbs();
   persistLocal();
 }
 
@@ -215,7 +232,14 @@ function initEditor() {
   };
   $('#newBtn').onclick = () => newInvoice();
   $('#saveBtn').onclick = saveInvoice;
-  $('#pdfBtn').onclick = downloadPdf;
+  const menus = [['#dlBtn', '#dlMenu'], ['#shBtn', '#shMenu']];
+  menus.forEach(([b, m]) => ($(b).onclick = (e) => { e.stopPropagation(); const open = $(m).hidden; menus.forEach(([, x]) => ($(x).hidden = true)); $(m).hidden = !open; }));
+  document.addEventListener('click', () => menus.forEach(([, x]) => ($(x).hidden = true)));
+  $('#dlMenu').addEventListener('click', (e) => { const b = e.target.closest('[data-dl]'); if (b) doDownload(b.dataset.dl); });
+  $('#shMenu').addEventListener('click', (e) => { const b = e.target.closest('[data-share]'); if (b) doShare(b.dataset.share); });
+  if (navigator.canShare && navigator.share) $('#nativeShare').hidden = false;
+  if (localStorage.getItem('hero-off')) $('#hero').hidden = true;
+  $('#heroX').onclick = () => { $('#hero').hidden = true; localStorage.setItem('hero-off', '1'); };
   $('#printBtn').onclick = printInvoice;
 
   document.querySelectorAll('.mobile-tabs [data-tab]').forEach((b) => (b.onclick = () => {
@@ -275,26 +299,38 @@ async function saveInvoice() {
 }
 
 /* ---------- PDF + print ---------- */
-async function downloadPdf() {
-  const btn = $('#pdfBtn');
-  if (!window.html2pdf) return toast('PDF library failed to load. Check your connection.');
-  btn.disabled = true; btn.textContent = 'Preparing…';
-  const host = document.createElement('div');
-  host.style.cssText = 'position:fixed;left:0;top:0;width:794px;z-index:-1;background:#fff';
-  host.innerHTML = renderInvoice(inv, status);
-  document.body.appendChild(host);
-  try {
-    const name = `${(inv.number || 'invoice').replace(/[^\w.-]+/g, '_')}.pdf`;
-    await window.html2pdf().set({
-      margin: 0, filename: name, image: { type: 'jpeg', quality: 0.97 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 794 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] },
-    }).from(host.firstElementChild).save();
-    toast('PDF downloaded');
-  } catch (err) { toast('PDF failed: ' + err.message); }
-  host.remove();
-  btn.disabled = false; btn.textContent = 'Download PDF';
+const busy = async (label, fn) => {
+  toast(label + '…');
+  try { return await fn(); } catch (err) { toast('Failed: ' + err.message); }
+};
+const needLib = () => { if (!window.html2pdf) { toast('PDF library failed to load. Check your connection.'); return false; } return true; };
+
+async function doDownload(kind, i = inv, st = status) {
+  if (!needLib()) return;
+  await busy('Preparing ' + kind.toUpperCase(), async () => {
+    if (kind === 'pdf') share.saveBlob(await share.makePdf(i, st), share.fileName(i, 'pdf'));
+    else if (kind === 'png') share.saveBlob(await share.makeImage(i, st, 'image/png'), share.fileName(i, 'png'));
+    else share.saveBlob(await share.makeImage(i, st, 'image/jpeg'), share.fileName(i, 'jpg'));
+    toast('Downloaded ' + kind.toUpperCase());
+  });
+}
+
+async function doShare(kind) {
+  const link = async () => share.shareLink(inv, status);
+  if (kind === 'native') {
+    if (!needLib()) return;
+    return busy('Preparing PDF', async () => {
+      const file = new File([await share.makePdf(inv, status)], share.fileName(inv, 'pdf'), { type: 'application/pdf' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Invoice ' + inv.number, text: share.summaryText(inv, '') });
+      else { share.saveBlob(file, file.name); toast('Sharing files is not supported here, PDF downloaded instead'); }
+    });
+  }
+  if (kind === 'copylink') { const l = await link(); await navigator.clipboard.writeText(l); return toast('Invoice link copied'); }
+  if (kind === 'copytext') { await navigator.clipboard.writeText(share.summaryText(inv, await link())); return toast('Message copied'); }
+  const url = share.targets(inv, await link())[kind];
+  if (url.startsWith('http')) window.open(url, '_blank', 'noopener');
+  else location.href = url;
+  toast('Opened ' + kind + ' with a link to your invoice');
 }
 
 function printInvoice() {
@@ -321,7 +357,8 @@ function renderList() {
     const by = {};
     rows.forEach((r) => (by[r.currency] = (by[r.currency] || 0) + Number(r.total)));
     const sums = Object.entries(by).map(([c, v]) => money(v, c)).join(' · ') || money(0, 'USD');
-    return `<div class="stat"><small>${s}</small><b>${sums}</b><span>${rows.length} invoice${rows.length === 1 ? '' : 's'}</span></div>`;
+    const pct = invoices.length ? Math.round((rows.length / invoices.length) * 100) : 0;
+    return `<div class="stat ${s}"><small>${s}</small><b>${sums}</b><span>${rows.length} invoice${rows.length === 1 ? '' : 's'} · ${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
   });
   $('#stats').innerHTML = `<div class="stat"><small>All invoices</small><b>${invoices.length}</b><span>saved to your account</span></div>${stats.join('')}`;
   const q = $('#q').value.trim().toLowerCase(), sf = $('#statusFilter').value;
@@ -373,6 +410,9 @@ function initList() {
 async function route() {
   const h = location.hash || '#/';
   const isList = h.startsWith('#/invoices');
+  const vm = /^#\/v\/(.+)$/.exec(h);
+  $('#viewShare').hidden = !vm;
+  if (vm) { $('#viewEditor').hidden = true; $('#viewList').hidden = true; return showViewer(vm[1]); }
   $('#viewEditor').hidden = isList;
   $('#viewList').hidden = !isList;
   $('#navEditor').classList.toggle('on', !isList);
@@ -394,6 +434,23 @@ async function route() {
   requestAnimationFrame(fitPreview);
 }
 
+/* ---------- shared invoice viewer ---------- */
+let viewed = null;
+async function showViewer(enc) {
+  try {
+    const { inv: vi, status: vs } = await share.decodeInvoice(enc);
+    viewed = { inv: mergeInvoice(vi), status: vs || 'draft' };
+  } catch { $('#vTitle').textContent = 'This invoice link is not valid'; $('#vWrap').innerHTML = ''; return; }
+  const t = calcTotals(viewed.inv);
+  $('#vTitle').textContent = `Invoice ${viewed.inv.number}${viewed.inv.from.name ? ' from ' + viewed.inv.from.name : ''}`;
+  $('#vSub').textContent = `${money(t.paid > 0 ? t.balance : t.total, viewed.inv.currency)} due ${fmtDate(viewed.inv.dueDate)}`;
+  $('#vWrap').innerHTML = renderInvoice(viewed.inv, viewed.status);
+  const s = Math.min(1, ($('#vHolder').parentElement.clientWidth - 40) / 794);
+  $('#vWrap').style.transform = `scale(${s})`;
+  $('#vHolder').style.width = 794 * s + 'px';
+  $('#vHolder').style.height = $('#vWrap').offsetHeight * s + 'px';
+}
+
 /* ---------- boot ---------- */
 async function boot() {
   $('#themeBtn').onclick = () => {
@@ -401,6 +458,8 @@ async function boot() {
     document.documentElement.dataset.theme = next;
     localStorage.setItem('theme', next);
   };
+  $('#vPdf').onclick = () => viewed && doDownload('pdf', viewed.inv, viewed.status);
+  $('#vPrint').onclick = () => { if (viewed) { $('#printRoot').innerHTML = renderInvoice(viewed.inv, viewed.status); window.print(); } };
   initEditor();
   initList();
   fillForm();
