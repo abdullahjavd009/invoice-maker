@@ -26,3 +26,6 @@ Open http://localhost:8000.
 
 ## Deploy
 It is a static site; deploy the folder as is (Vercel, Netlify, GitHub Pages…).
+
+## For contributors / AI assistants
+See [CLAUDE.md](CLAUDE.md) for architecture, decisions, hosting and backend notes.

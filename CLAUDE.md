@@ -1,0 +1,45 @@
+# InvoiceKit: project context for Claude / contributors
+
+Static invoice maker. Plain HTML, CSS and ES modules. No build step, no npm. `supabase-js` and `html2pdf.js` load from jsDelivr.
+
+## Layout
+- `index.html`: app shell with three views: editor (`#viewEditor`), saved invoices (`#viewList`) and read-only shared invoice (`#viewShare`).
+- `js/app.js`: UI wiring, hash routing (`#/`, `#/invoices`, `#/edit/<id>`, `#/v/<payload>`), auth modal, menus, list/dashboard.
+- `js/state.js`: invoice model (`blankInvoice`, `mergeInvoice`), `calcTotals`, `TEMPLATES`, `money`.
+- `js/templates.js`: `renderInvoice(inv, status)` returns the paper HTML. Several template ids share one markup branch and differ only in CSS.
+- `css/invoice.css`: paper styles, one `.tpl-<id>` block per template. The paper is a fixed 794px wide (A4 at 96dpi); the app scales it with a transform.
+- `css/styles.css`: app UI, light and dark themes via `data-theme`.
+- `js/share.js`: PDF/PNG/JPG export, share-link encode/decode, WhatsApp/Gmail/etc. URLs.
+- `js/api.js`: Supabase client, auth and `invoices` CRUD.
+- `js/config.js`: Supabase URL, publishable key, `GOOGLE_ENABLED`.
+- `supabase/migrations/001_create_invoices.sql`: table plus RLS.
+
+## Rules that matter
+- Client code uses only the project URL and the publishable (anon) key. Never add a service-role key. RLS (`auth.uid() = user_id`) is what protects data.
+- html2canvas (inside html2pdf) cannot parse `color-mix()`. Do not use it in `invoice.css`. Tints come from JS-computed CSS vars (`--tint8/10/20`, `--deep`).
+- Keep `.paper` `min-height` at 1120px, not 1123px. A4 at 794px wide is 1122.5px tall, and 1123 produced a blank second PDF page.
+- Share links put the invoice (deflate-raw + base64url) in the URL fragment. Nothing is uploaded. The logo is dropped if the payload exceeds about 7000 characters.
+- Adding a template: add it to `TEMPLATES` (state.js), add a `case` in `renderInvoice`, add a `.tpl-<id>` block in invoice.css, then check its PDF is a single page.
+
+## Backend
+- Supabase project `invoice-maker`, ref `ctszdvxzknnuaelrpaet`, region us-east-1. Table `public.invoices` (id, user_id, number, client_name, currency, status draft|sent|paid, total, data jsonb, timestamps).
+- Email confirmation is ON, so new users must confirm by email before signing in.
+- Google sign-in is not configured. To enable it, set up the provider in Supabase, then set `GOOGLE_ENABLED = true`.
+- Auth → URL Configuration must have the Site URL and Redirect URLs set to the deployed URL (and `http://localhost:8000` for local use).
+
+## Hosting
+- Live: https://invoice-maker-thisisnewaccc-4071.vercel.app (Vercel team `thisisnewaccc-4071`, project `invoice-maker`).
+- The Vercel project has no GitHub connection. It only contains `vercel.json`, which rewrites every path to GitHub Pages (https://abdullahjavd009.github.io/invoice-maker/). Pushing to `main` updates the site; no Vercel redeploy is needed.
+- Pages needs `.nojekyll` (present).
+
+## History / decisions
+1. Built with 5 templates, Supabase auth + saved invoices, PDF export.
+2. Added 8 more templates (13 total), a richer UI, extra fields (shipping, paid/balance, payment info, signature), PNG/JPG export and sharing (link, WhatsApp, Gmail, email, Telegram, SMS, LinkedIn, X, native share sheet with PDF).
+3. Hosting moved to the GitHub Pages proxy because inline Vercel deploys meant re-sending every file.
+
+## Not yet verified / ideas
+- Print dialog, logo upload and the light theme were not exercised in automated checks.
+- Ideas: recurring invoices, client address book, multi-page invoices for many line items, i18n.
+
+## Run locally
+`python3 -m http.server 8000` then open http://localhost:8000
