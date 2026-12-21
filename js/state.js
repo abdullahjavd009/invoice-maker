@@ -46,6 +46,8 @@ export function blankInvoice(number = 'INV-0001') {
     paid: 0,
     paymentInfo: '',
     signature: '',
+    qrType: 'none',
+    qrValue: '',
     notes: '',
     terms: 'Payment is due within 14 days of the invoice date.',
     logo: '',

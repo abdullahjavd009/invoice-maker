@@ -42,13 +42,35 @@ function totals(inv, t) {
   return `<div class="totals">${rows.join('')}${grand}</div>`;
 }
 
-function footer(inv) {
+const qrCache = {};
+function qrPayload(inv, t) {
+  const v = (inv.qrValue || '').trim();
+  if (!v || inv.qrType === 'none') return '';
+  const amt = (t.paid > 0 ? t.balance : t.total).toFixed(2);
+  const e = encodeURIComponent;
+  if (inv.qrType === 'upi') return `upi://pay?pa=${e(v)}&pn=${e(inv.from.name || '')}&am=${amt}&cu=${inv.currency}&tn=${e('Invoice ' + inv.number)}`;
+  if (inv.qrType === 'paypal') return (/^https?:\/\//.test(v) ? v : `https://paypal.me/${v.replace(/^@/, '')}`).replace(/\/$/, '') + `/${amt}${inv.currency}`;
+  return v;
+}
+function qrBlock(inv, t) {
+  const text = qrPayload(inv, t);
+  if (!text || typeof window.qrcode !== 'function') return '<div></div>';
+  try {
+    if (!qrCache[text]) { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); qrCache[text] = q.createDataURL(5, 0); }
+    const label = inv.qrType === 'upi' ? 'Scan to pay (UPI)' : inv.qrType === 'paypal' ? 'Scan to pay (PayPal)' : 'Scan to pay';
+    return `<div class="qrbox"><img src="${qrCache[text]}" alt="Payment QR code"><small>${label}</small></div>`;
+  } catch { return '<div></div>'; }
+}
+
+function footer(inv, t) {
   const parts = [];
   if (inv.paymentInfo) parts.push(`<div><div class="lbl">Payment details</div><p>${br(inv.paymentInfo)}</p></div>`);
   if (inv.notes) parts.push(`<div><div class="lbl">Notes</div><p>${br(inv.notes)}</p></div>`);
   if (inv.terms) parts.push(`<div><div class="lbl">Terms</div><p>${br(inv.terms)}</p></div>`);
   const sig = inv.signature ? `<div class="sig"><span>${esc(inv.signature)}</span><small>Authorized signature</small></div>` : '';
-  return (parts.length ? `<div class="foot">${parts.join('')}</div>` : '') + sig;
+  const qr = qrBlock(inv, t);
+  const end = sig || qr !== '<div></div>' ? `<div class="endrow">${qr}${sig}</div>` : '';
+  return (parts.length ? `<div class="foot">${parts.join('')}</div>` : '') + end;
 }
 
 const logo = (inv) => (inv.logo ? `<img class="logo" src="${esc(inv.logo)}" alt="">` : '');
@@ -67,7 +89,7 @@ export function renderInvoice(inv, status) {
   const from = party('From', inv.from, inv.from.taxId ? `Tax ID: ${esc(inv.from.taxId)}` : '');
   const to = party('Bill to', inv.to);
   const stamp = status === 'paid' ? '<div class="stamp">PAID</div>' : '';
-  const body = `${itemsTable(inv, t)}<div class="sumrow">${totals(inv, t)}</div>${footer(inv)}`;
+  const body = `${itemsTable(inv, t)}<div class="sumrow">${totals(inv, t)}</div>${footer(inv, t)}`;
   let inner;
   switch (inv.template) {
     case 'classic':

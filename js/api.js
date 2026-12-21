@@ -51,3 +51,19 @@ export async function deleteInvoice(id) {
   const { error } = await sb.from('invoices').delete().eq('id', id);
   if (error) throw error;
 }
+
+export async function listClients() {
+  const { data, error } = await sb.from('clients').select('id,name,email,phone,address').order('name');
+  if (error) throw error;
+  return data;
+}
+export async function upsertClient(c, id) {
+  const row = { name: c.name || '', email: c.email || '', phone: c.phone || '', address: c.address || '' };
+  const q = id ? sb.from('clients').update(row).eq('id', id) : sb.from('clients').insert(row);
+  const { error } = await q;
+  if (error) throw error;
+}
+export async function deleteClient(id) {
+  const { error } = await sb.from('clients').delete().eq('id', id);
+  if (error) throw error;
+}

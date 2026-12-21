@@ -12,7 +12,7 @@ Static invoice maker. Plain HTML, CSS and ES modules. No build step, no npm. `su
 - `js/share.js`: PDF/PNG/JPG export, share-link encode/decode, WhatsApp/Gmail/etc. URLs.
 - `js/api.js`: Supabase client, auth and `invoices` CRUD.
 - `js/config.js`: Supabase URL, publishable key, `GOOGLE_ENABLED`.
-- `supabase/migrations/001_create_invoices.sql`: table plus RLS.
+- `supabase/migrations/001_create_invoices.sql`, `002_create_clients.sql`: tables plus RLS.
 
 ## Rules that matter
 - Client code uses only the project URL and the publishable (anon) key. Never add a service-role key. RLS (`auth.uid() = user_id`) is what protects data.
@@ -36,6 +36,12 @@ Static invoice maker. Plain HTML, CSS and ES modules. No build step, no npm. `su
 1. Built with 5 templates, Supabase auth + saved invoices, PDF export.
 2. Added 8 more templates (13 total), a richer UI, extra fields (shipping, paid/balance, payment info, signature), PNG/JPG export and sharing (link, WhatsApp, Gmail, email, Telegram, SMS, LinkedIn, X, native share sheet with PDF).
 3. Hosting moved to the GitHub Pages proxy because inline Vercel deploys meant re-sending every file.
+
+## Features added after v1
+- Payment QR code on the invoice (UPI, PayPal.me, or any text/link). Built with `qrcode-generator` from jsDelivr (global `qrcode`); payload is built in `js/templates.js` (`qrPayload`), amount = balance due.
+- Saved clients: `clients` table (RLS) when signed in, `localStorage` (`invoicekit-clients`) when signed out.
+- Gotcha: `.preview-pane > * { flex: none }` is required, otherwise the gallery shrinks in the wide layout.
+- Gotcha: Supabase's built-in mailer is rate-limited, so sign-up can fail with "email rate limit exceeded". Use custom SMTP or turn off email confirmation for production.
 
 ## Not yet verified / ideas
 - Print dialog, logo upload and the light theme were not exercised in automated checks.

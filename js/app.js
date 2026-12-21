@@ -111,10 +111,83 @@ function fillForm() {
   $('#status').value = status;
   $('#accent').value = inv.accent;
   syncCurrency();
+  syncQr();
   renderLogoThumb();
   renderItemRows();
   renderTemplatePicker();
   update();
+}
+
+const QR_HINTS = {
+  none: ['QR content', 'Choose a type first'],
+  upi: ['UPI ID', 'name@bank'],
+  paypal: ['PayPal.me name or link', 'yourname'],
+  custom: ['Link or text', 'https://… or bank details'],
+};
+function syncQr() {
+  const [label, ph] = QR_HINTS[inv.qrType] || QR_HINTS.none;
+  $('#qrLabel').textContent = label;
+  $('#qrValue').placeholder = ph;
+  $('#qrValue').disabled = inv.qrType === 'none';
+}
+
+/* ---------- saved clients (cloud when signed in, this browser otherwise) ---------- */
+const LOCAL_CLIENTS = 'invoicekit-clients';
+const localClients = () => { try { return JSON.parse(localStorage.getItem(LOCAL_CLIENTS)) || []; } catch { return []; } };
+const saveLocalClients = (l) => localStorage.setItem(LOCAL_CLIENTS, JSON.stringify(l));
+async function loadClients() { return session ? api.listClients() : localClients(); }
+const sameClient = (a, b) => (a.email && b.email ? a.email.toLowerCase() === b.email.toLowerCase() : (a.name || '').toLowerCase() === (b.name || '').toLowerCase());
+
+let cliSeq = 0;
+async function drawClients() {
+  const q = $('#cliSearch').value.trim().toLowerCase();
+  const my = ++cliSeq;
+  let list = [];
+  try { list = await loadClients(); } catch (err) { if (my === cliSeq) $('#cliList').innerHTML = `<div class="none">${esc(err.message)}</div>`; return; }
+  if (my !== cliSeq) return; // a newer draw superseded this one
+  list = list.filter((c) => !q || (c.name + ' ' + c.email).toLowerCase().includes(q));
+  $('#cliList').innerHTML = list.length
+    ? list.map((c) => `<div class="cli-row"><button type="button" data-cli="${esc(c.id)}"><b>${esc(c.name || '—')}</b><span>${esc(c.email || c.phone || '')}</span></button><button type="button" class="x" data-cli-del="${esc(c.id)}" aria-label="Delete client">×</button></div>`).join('')
+    : `<div class="none">${q ? 'No match' : 'No saved clients yet'}</div>`;
+}
+
+async function initClients() {
+  $('#cliBtn').onclick = (e) => { e.stopPropagation(); const open = $('#cliMenu').hidden; $('#cliMenu').hidden = !open; if (open) { $('#cliSearch').value = ''; drawClients(); $('#cliSearch').focus(); } };
+  $('#cliMenu').addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => ($('#cliMenu').hidden = true));
+  $('#cliSearch').addEventListener('input', drawClients);
+  $('#cliList').addEventListener('click', async (e) => {
+    const del = e.target.closest('[data-cli-del]'), pick = e.target.closest('[data-cli]');
+    try {
+      if (del) {
+        if (session) await api.deleteClient(del.dataset.cliDel); else saveLocalClients(localClients().filter((c) => c.id !== del.dataset.cliDel));
+        return drawClients();
+      }
+      if (pick) {
+        const c = (await loadClients()).find((x) => String(x.id) === pick.dataset.cli);
+        if (!c) return;
+        inv.to = { name: c.name, email: c.email, phone: c.phone, address: c.address };
+        $('#cliMenu').hidden = true;
+        fillForm();
+        toast('Client filled in');
+      }
+    } catch (err) { toast(err.message); }
+  });
+  $('#cliSave').onclick = async () => {
+    if (!inv.to.name && !inv.to.email) return toast('Enter a client name or email first');
+    try {
+      const list = await loadClients();
+      const hit = list.find((c) => sameClient(c, inv.to));
+      if (session) await api.upsertClient(inv.to, hit?.id);
+      else {
+        const l = localClients();
+        if (hit) Object.assign(l.find((c) => c.id === hit.id), inv.to); else l.push({ id: 'l' + Date.now(), ...inv.to });
+        saveLocalClients(l);
+      }
+      toast(hit ? 'Client updated' : 'Client saved' + (session ? '' : ' on this device (sign in to sync)'));
+      drawClients();
+    } catch (err) { toast(err.message); }
+  };
 }
 
 function syncCurrency() {
@@ -220,7 +293,8 @@ function initEditor() {
     update();
   });
   form.addEventListener('change', (e) => {
-    if (e.target.dataset.path === 'currency' || e.target.dataset.path === 'discountType') update();
+    if (e.target.dataset.path === 'qrType') syncQr();
+    if (['currency', 'discountType', 'qrType'].includes(e.target.dataset.path)) update();
   });
   $('#itemRows').addEventListener('click', (e) => {
     const b = e.target.closest('[data-del]');
@@ -494,6 +568,7 @@ async function boot() {
   $('#vPdf').onclick = () => viewed && doDownload('pdf', viewed.inv, viewed.status);
   $('#vPrint').onclick = () => { if (viewed) { $('#printRoot').innerHTML = renderInvoice(viewed.inv, viewed.status); window.print(); } };
   initEditor();
+  initClients();
   initList();
   fillForm();
   session = await api.getSession();

@@ -184,3 +184,9 @@ table.list { width: 100%; border-collapse: collapse; min-width: 640px; }
 .cur-list span { color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cur-list .on { background: var(--surface2); }
 .cur-list .none { padding: 12px; color: var(--muted); text-align: center; }
+.cli-row { display: flex; align-items: center; }
+.cli-row > button:first-child { flex: 1; min-width: 0; flex-wrap: wrap; gap: 2px 10px; }
+.cli-row b { max-width: 100%; }
+.card h2 .menu-wrap .btn { font-size: 12px; }
+.cli-row b { width: auto; flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-pane > * { flex: none; }
