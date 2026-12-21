@@ -1,0 +1,88 @@
+/* Invoice paper templates. Paper is a fixed A4 width at 96dpi; the app scales it for preview. */
+.paper { position: relative; width: 794px; min-height: 1120px; background: #fff; color: #1f2937; font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; box-sizing: border-box; overflow: hidden; }
+.paper * { box-sizing: border-box; }
+.paper h1 { margin: 0; }
+.paper .ph { color: #9ca3af; }
+.paper .logo { max-height: 64px; max-width: 200px; object-fit: contain; display: block; }
+.paper .brand { display: flex; align-items: center; gap: 12px; }
+.paper .bname { font-weight: 700; font-size: 18px; }
+.paper .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+.paper .party-body { font-size: 13px; color: #374151; overflow-wrap: anywhere; }
+.paper .party-body strong { color: #111827; font-size: 14px; }
+.paper .meta { margin: 0; display: grid; gap: 6px; font-size: 13px; }
+.paper .meta div { display: flex; justify-content: space-between; gap: 16px; }
+.paper .meta dt { color: #6b7280; }
+.paper .meta dd { margin: 0; font-weight: 600; color: #111827; }
+.paper table.items { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 13px; }
+.paper .items th { text-align: left; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 10px 8px; }
+.paper .items td { padding: 12px 8px; vertical-align: top; border-bottom: 1px solid #e5e7eb; }
+.paper .items .n { text-align: right; white-space: nowrap; }
+.paper .items th.n { text-align: right; }
+.paper .items .d { width: 44%; overflow-wrap: anywhere; }
+.paper .sumrow { display: flex; justify-content: flex-end; margin-top: 20px; }
+.paper .totals { width: 300px; font-size: 13px; }
+.paper .totals > div { display: flex; justify-content: space-between; padding: 6px 8px; }
+.paper .totals .grand { margin-top: 6px; padding: 12px 8px; font-weight: 700; font-size: 16px; border-top: 2px solid var(--accent); color: var(--accent); }
+.paper .foot { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 40px; font-size: 12px; color: #4b5563; }
+.paper .foot p { margin: 0; overflow-wrap: anywhere; }
+.paper .stamp { position: absolute; top: 150px; right: 56px; transform: rotate(-10deg); border: 4px solid #16a34a; color: #16a34a; font-weight: 800; letter-spacing: .15em; font-size: 34px; padding: 2px 16px; border-radius: 8px; opacity: .55; pointer-events: none; z-index: 2; }
+
+/* Classic */
+.tpl-classic { padding: 56px; font-family: Georgia, "Times New Roman", serif; }
+.tpl-classic .hd { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 20px; border-bottom: 3px double var(--accent); }
+.tpl-classic .ttl { text-align: right; min-width: 230px; }
+.tpl-classic h1 { font-size: 34px; letter-spacing: .12em; color: var(--accent); font-weight: 400; margin-bottom: 12px; }
+.tpl-classic .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 28px; }
+.tpl-classic .items th { border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); color: var(--accent); }
+.tpl-classic .items td { border-bottom: 1px solid #d1d5db; }
+
+/* Modern */
+.tpl-modern .band { background: var(--accent); color: #fff; padding: 40px 56px; display: flex; justify-content: space-between; align-items: center; border-radius: 0 0 28px 28px; }
+.tpl-modern .band .bname { color: #fff; }
+.tpl-modern .band .logo { background: #fff; padding: 6px; border-radius: 10px; }
+.tpl-modern .ttl { text-align: right; }
+.tpl-modern h1 { font-size: 34px; font-weight: 800; }
+.tpl-modern .num { opacity: .85; font-weight: 600; }
+.tpl-modern .pad { padding: 36px 56px 56px; }
+.tpl-modern .parties3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+.tpl-modern .items th { background: var(--tint10); color: var(--accent); }
+.tpl-modern .items th:first-child { border-radius: 8px 0 0 8px; }
+.tpl-modern .items th:last-child { border-radius: 0 8px 8px 0; }
+
+/* Minimal */
+.tpl-minimal { padding: 64px; font-weight: 300; }
+.tpl-minimal .hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 44px; }
+.tpl-minimal h1 { font-size: 15px; letter-spacing: .3em; text-transform: uppercase; font-weight: 500; color: #111827; }
+.tpl-minimal .lbl { color: #9ca3af; font-weight: 500; }
+.tpl-minimal .parties3 { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 28px; }
+.tpl-minimal .items th { color: #9ca3af; font-weight: 500; border-bottom: 1px solid #111827; padding-left: 0; }
+.tpl-minimal .items td { border-bottom: 1px solid #f0f0f0; padding-left: 0; }
+.tpl-minimal .totals .grand { border-top: 1px solid #111827; color: #111827; }
+.tpl-minimal .meta dd, .tpl-minimal .party-body strong { font-weight: 600; }
+
+/* Bold */
+.tpl-bold { padding: 0 0 56px; font-weight: 500; }
+.tpl-bold .hd { background: #0b0b0f; color: #fff; padding: 44px 56px 36px; display: flex; flex-direction: column; gap: 22px; border-bottom: 10px solid var(--accent); }
+.tpl-bold h1 { font-size: 76px; line-height: .9; font-weight: 900; letter-spacing: -.02em; }
+.tpl-bold .hr { display: flex; justify-content: space-between; align-items: center; }
+.tpl-bold .hr .bname { color: #fff; }
+.tpl-bold .hr .logo { background: #fff; padding: 6px; border-radius: 6px; }
+.tpl-bold .num { font-size: 20px; font-weight: 800; color: var(--accent); }
+.tpl-bold .parties3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; padding: 32px 56px 0; }
+.tpl-bold table.items, .tpl-bold .sumrow, .tpl-bold .foot { margin-left: 56px; margin-right: 56px; width: calc(100% - 112px); }
+.tpl-bold .sumrow { width: auto; }
+.tpl-bold .items th { background: #0b0b0f; color: #fff; }
+.tpl-bold .totals .grand { background: var(--accent); color: #fff; border: 0; border-radius: 6px; }
+
+/* Corporate */
+.tpl-corporate { display: grid; grid-template-columns: 250px 1fr; }
+.tpl-corporate .side { background: var(--tint8); border-right: 4px solid var(--accent); padding: 48px 28px; display: flex; flex-direction: column; gap: 28px; min-height: 1120px; }
+.tpl-corporate .main { padding: 48px 40px; min-width: 0; }
+.tpl-corporate h1 { font-size: 30px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 24px; }
+.tpl-corporate .items th { background: var(--accent); color: #fff; }
+.tpl-corporate .totals { width: 100%; max-width: 280px; }
+.tpl-corporate .foot { grid-template-columns: 1fr; gap: 16px; }
+.tpl-corporate .meta div { flex-direction: column; gap: 0; }
+.tpl-corporate .items .d { width: auto; }
+
+@media print { .paper { width: 100%; min-height: 0; } }

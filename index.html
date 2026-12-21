@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceKit — free invoice maker</title>
+<meta name="description" content="Create professional invoices in minutes. Pick a template, download a PDF, and save your invoices to your account.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M10 8h12v16l-3-2-3 2-3-2-3 2z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/invoice.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="logo-mark" href="#/"><i>▤</i><b>InvoiceKit</b></a>
+  <nav class="nav">
+    <a href="#/" id="navEditor">Editor</a>
+    <a href="#/invoices" id="navList">My invoices</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="userbox" id="userbox"></div>
+  <button class="btn sm ghost" id="themeBtn" title="Toggle light/dark theme" aria-label="Toggle theme">◐</button>
+</header>
+
+<!-- Editor -->
+<section id="viewEditor">
+  <div class="mobile-tabs">
+    <button class="btn on" data-tab="edit">Edit</button>
+    <button class="btn" data-tab="preview">Preview</button>
+  </div>
+  <div class="editor" id="editor" data-tab="edit">
+    <div class="form-pane">
+      <div class="card">
+        <h2>Business</h2>
+        <div class="logo-row">
+          <div class="logo-thumb" id="logoThumb">Logo</div>
+          <div>
+            <label class="btn sm" for="logoFile">Upload logo</label>
+            <input type="file" id="logoFile" accept="image/*" hidden>
+            <button class="btn sm ghost" id="logoClear" type="button">Remove</button>
+          </div>
+        </div>
+        <label class="field"><span>Business name</span><input data-path="from.name" autocomplete="organization" placeholder="Acme Studio"></label>
+        <div class="grid2">
+          <label class="field"><span>Email</span><input data-path="from.email" type="email" placeholder="hello@acme.com"></label>
+          <label class="field"><span>Phone</span><input data-path="from.phone" type="tel"></label>
+        </div>
+        <label class="field"><span>Address</span><textarea data-path="from.address" rows="2"></textarea></label>
+        <label class="field"><span>Tax / VAT ID (optional)</span><input data-path="from.taxId"></label>
+      </div>
+
+      <div class="card">
+        <h2>Client</h2>
+        <label class="field"><span>Client name</span><input data-path="to.name" placeholder="Client Co."></label>
+        <div class="grid2">
+          <label class="field"><span>Email</span><input data-path="to.email" type="email"></label>
+          <label class="field"><span>Phone</span><input data-path="to.phone" type="tel"></label>
+        </div>
+        <label class="field"><span>Address</span><textarea data-path="to.address" rows="2"></textarea></label>
+      </div>
+
+      <div class="card">
+        <h2>Invoice details</h2>
+        <div class="grid3">
+          <label class="field"><span>Number</span><input data-path="number"></label>
+          <label class="field"><span>Issue date</span><input data-path="issueDate" type="date"></label>
+          <label class="field"><span>Due date</span><input data-path="dueDate" type="date"></label>
+        </div>
+        <label class="field"><span>Currency</span><select data-path="currency" id="currency"></select></label>
+      </div>
+
+      <div class="card">
+        <h2>Line items</h2>
+        <div class="items-head"><span>Description</span><span>Qty</span><span>Rate</span><span>Tax %</span><span></span></div>
+        <div id="itemRows"></div>
+        <button class="btn sm" id="addItem" type="button">+ Add item</button>
+        <div class="grid2" style="margin-top:14px">
+          <label class="field"><span>Discount type</span>
+            <select data-path="discountType"><option value="percent">Percent (%)</option><option value="amount">Fixed amount</option></select></label>
+          <label class="field"><span>Discount</span><input data-path="discount" type="number" min="0" step="any"></label>
+        </div>
+        <div class="sumbox" id="sumbox"></div>
+      </div>
+
+      <div class="card">
+        <h2>Notes &amp; terms</h2>
+        <label class="field"><span>Notes</span><textarea data-path="notes" rows="2" placeholder="Thank you for your business!"></textarea></label>
+        <label class="field"><span>Terms</span><textarea data-path="terms" rows="2"></textarea></label>
+      </div>
+    </div>
+
+    <div class="preview-pane">
+      <div class="toolbar">
+        <div class="tpls" id="tpls" role="group" aria-label="Template"></div>
+      </div>
+      <div class="toolbar">
+        <div class="swatches" id="swatches" aria-label="Accent colour"></div>
+        <input type="color" id="accent" aria-label="Custom accent colour">
+        <div class="spacer"></div>
+        <div class="statusline">
+          <select id="status" aria-label="Status" style="width:auto"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select>
+          <button class="btn" id="newBtn" type="button">New</button>
+          <button class="btn" id="printBtn" type="button">Print</button>
+          <button class="btn" id="pdfBtn" type="button">Download PDF</button>
+          <button class="btn primary" id="saveBtn" type="button">Save</button>
+        </div>
+      </div>
+      <div class="paper-holder" id="holder"><div class="paper-wrap" id="paperWrap"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Invoices list -->
+<section id="viewList" hidden>
+  <div class="page">
+    <h1>My invoices</h1>
+    <div style="color:var(--muted)">Everything you've saved to your account.</div>
+    <div class="stats" id="stats"></div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search number or client…" aria-label="Search">
+      <select id="statusFilter" aria-label="Filter status"><option value="">All statuses</option><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select>
+      <div class="spacer"></div>
+      <button class="btn primary" id="newFromList">+ New invoice</button>
+    </div>
+    <div class="table-wrap" id="listWrap"></div>
+  </div>
+</section>
+
+<div id="modalRoot"></div>
+<div id="toast" role="status"></div>
+<div id="printRoot"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
